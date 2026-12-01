@@ -1,0 +1,72 @@
+"""Ассемблер учебной виртуальной машины, вариант 8."""
+
+import argparse
+import re
+from pathlib import Path
+
+
+def field(name):
+    return rf"(?P<{name}>[0-9]+)"
+
+
+def memory(address):
+    return rf"M\s*\[\s*{address}\s*\]"
+
+
+b = field("B")
+c = field("C")
+d = field("D")
+assign = r"\s*=\s*"
+rules = [
+    (2, re.compile(memory(b) + assign + c)),
+    (12, re.compile(memory(b) + assign + memory(memory(c)))),
+    (1, re.compile(memory(memory(c)) + assign + memory(b))),
+    (10, re.compile(memory(c) + assign + r"sqrt\s*\(\s*"
+                    + memory(memory(b) + r"\s*\+\s*" + d) + r"\s*\)")),
+]
+
+
+def assemble(source):
+    instructions = []
+    for line_number, line in enumerate(source.splitlines(), start=1):
+        statement = line.partition("#")[0].strip()
+        if not statement:
+            continue
+        for opcode, rule in rules:
+            match = rule.fullmatch(statement)
+            if match:
+                break
+        else:
+            raise ValueError(f"Строка {line_number}: неизвестная форма команды: {statement}")
+
+        instruction = {"A": opcode}
+        for name in sorted(match.groupdict()):
+            width = 8 if name == "D" else 28
+            if opcode == 2 and name == "C":
+                width = 29
+            maximum = (1 << width) - 1
+            digits = match[name].lstrip("0") or "0"
+            if len(digits) > len(str(maximum)) or int(digits) > maximum:
+                raise ValueError(f"Строка {line_number}: поле {name} вне диапазона 0..{maximum}")
+            instruction[name] = int(digits)
+        instructions.append(instruction)
+    return instructions
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path, help="исходный файл программы")
+    parser.add_argument("output", type=Path, help="путь для двоичного результата (со второго этапа)")
+    parser.add_argument("--test", action="store_true", help="показать поля команд")
+    args = parser.parse_args()
+    try:
+        program = assemble(args.source.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"Ошибка: {error}\n")
+    if args.test:
+        for instruction in program:
+            print(", ".join(f"{key}={value}" for key, value in instruction.items()))
+
+
+if __name__ == "__main__":
+    main()

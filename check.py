@@ -1,4 +1,5 @@
 """Проверка примеров через командную строку."""
+import csv
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,21 @@ def run(script, *args):
     return process.stdout
 
 
+def check_memory(directory, name, start, end, expected):
+    binary = directory / (name + ".bin")
+    dump = directory / (name + ".csv")
+    run("assembler.py", TESTS / (name + ".asm"), binary)
+    run("interpreter.py", binary, dump, start, end)
+    with dump.open(encoding="utf-8", newline="") as file:
+        rows = list(csv.reader(file))
+    wanted = [["address", "value"]] + [[str(i), str(expected.get(i, 0))]
+                                      for i in range(start, end + 1)]
+    if rows != wanted:
+        raise SystemExit(f"Содержимое {name}.csv отличается от ожидаемого.")
+    print(f"{name}.csv")
+    print(dump.read_text(encoding="utf-8"), end="")
+
+
 def check(directory):
     binary = directory / "program.bin"
     output = run("assembler.py", TESTS / "specification.asm", binary, "--test")
@@ -28,6 +44,8 @@ def check(directory):
     values = expected.replace(",", " ").split()
     if binary.read_bytes() != bytes(int(value, 16) for value in values):
         raise SystemExit("Байты в файле отличаются от спецификации.")
+
+    check_memory(directory, "copy", 200, 212, {200: 7, 201: 18, 202: 31, 210: 7, 211: 18, 212: 31})
 
 
 if __name__ == "__main__":

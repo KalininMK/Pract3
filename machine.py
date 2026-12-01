@@ -12,3 +12,17 @@ def encode(instruction):
     if opcode == 10:
         word |= instruction["D"] << 60
     return word.to_bytes(SIZES[opcode], "little")
+
+
+def decode(command):
+    word = int.from_bytes(command, "little")
+    opcode = word & 15
+    c_width = CONSTANT_BITS if opcode == 2 else ADDRESS_BITS
+    result = {
+        "A": opcode,
+        "B": (word >> 4) & ((1 << ADDRESS_BITS) - 1),
+        "C": (word >> 32) & ((1 << c_width) - 1),
+    }
+    if opcode == 10:
+        result["D"] = (word >> 60) & ((1 << OFFSET_BITS) - 1)
+    return result

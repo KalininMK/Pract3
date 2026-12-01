@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import math
 from pathlib import Path
 
 from machine import ADDRESS_BITS, SIZES, decode
@@ -43,7 +44,12 @@ def execute(binary):
             pointer = address(memory.get(c, 0))
             memory[pointer] = memory.get(b, 0)
         else:
-            raise ValueError(f"Адрес {pc}: выполнение sqrt предусмотрено на этапе 4.")
+            source = address(address(memory.get(b, 0)) + fields["D"])
+            value = memory.get(source, 0)
+            if value < 0:
+                raise ValueError(f"Адрес {pc}: отрицательный аргумент sqrt.")
+            root = math.sqrt(value)
+            memory[c] = int(root) if root.is_integer() else root
         pc = end
     return memory
 

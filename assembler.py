@@ -4,6 +4,8 @@ import argparse
 import re
 from pathlib import Path
 
+from machine import ADDRESS_BITS, CONSTANT_BITS, OFFSET_BITS, encode
+
 
 def field(name):
     return rf"(?P<{name}>[0-9]+)"
@@ -41,9 +43,9 @@ def assemble(source):
 
         instruction = {"A": opcode}
         for name in sorted(match.groupdict()):
-            width = 8 if name == "D" else 28
+            width = OFFSET_BITS if name == "D" else ADDRESS_BITS
             if opcode == 2 and name == "C":
-                width = 29
+                width = CONSTANT_BITS
             maximum = (1 << width) - 1
             digits = match[name].lstrip("0") or "0"
             if len(digits) > len(str(maximum)) or int(digits) > maximum:
@@ -56,16 +58,20 @@ def assemble(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="исходный файл программы")
-    parser.add_argument("output", type=Path, help="путь для двоичного результата (со второго этапа)")
-    parser.add_argument("--test", action="store_true", help="показать поля команд")
+    parser.add_argument("output", type=Path, help="путь для двоичного результата")
+    parser.add_argument("--test", action="store_true", help="показать байты команд")
     args = parser.parse_args()
     try:
         program = assemble(args.source.read_text(encoding="utf-8-sig"))
+        commands = [encode(instruction) for instruction in program]
+        binary = b"".join(commands)
+        args.output.write_bytes(binary)
     except (OSError, ValueError) as error:
         parser.exit(1, f"Ошибка: {error}\n")
+    print(f"Размер двоичного файла: {len(binary)} байт")
     if args.test:
-        for instruction in program:
-            print(", ".join(f"{key}={value}" for key, value in instruction.items()))
+        for command in commands:
+            print(", ".join(f"0x{byte:02X}" for byte in command))
 
 
 if __name__ == "__main__":

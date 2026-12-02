@@ -50,6 +50,8 @@ def check(directory):
 
     copied = {200: 7, 201: 18, 202: 31, 210: 7, 211: 18, 212: 31}
     check_memory(directory, "copy", 200, 212, copied)
+    roots = {210: 0, 211: 9, 212: 1.4142135623730951}
+    check_memory(directory, "roots", 210, 212, roots)
 
 
 if __name__ == "__main__":

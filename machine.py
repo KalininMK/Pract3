@@ -6,6 +6,7 @@ from src.machine import (
     OFFSET_BITS,
     SIZES,
     encode,
+    decode,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "OFFSET_BITS",
     "SIZES",
     "encode",
+    "decode",
 ]

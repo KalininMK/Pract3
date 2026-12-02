@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from . import machine as vm
+from .paths import check_output_path
 
 
 def field(name):
@@ -78,9 +79,14 @@ def main():
     args = parser.parse_args()
     try:
         program = assemble(args.source.read_text(encoding="utf-8-sig"))
+        check_output_path(args.source, args.output)
+        commands = [vm.encode(fields) for fields in program]
+        binary = b"".join(commands)
+        args.output.write_bytes(binary)
+        print(f"Размер двоичного файла: {len(binary)} байт")
         if args.test:
-            for command in program:
-                print(", ".join(f"{k}={v}" for k, v in command.items()))
+            for command in commands:
+                print(", ".join(f"0x{byte:02X}" for byte in command))
     except (OSError, ValueError) as error:
         parser.exit(1, f"Ошибка: {error}\n")
 

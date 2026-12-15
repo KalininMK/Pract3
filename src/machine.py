@@ -23,3 +23,18 @@ def encode(fields):
     if opcode == SQUARE_ROOT:
         word |= fields["D"] << D_SHIFT
     return word.to_bytes(SIZES[opcode], "little")
+
+
+def decode(command):
+    """Извлечь поля одной машинной команды."""
+    word = int.from_bytes(command, "little")
+    opcode = word & OPCODE_MASK
+    width = CONSTANT_BITS if opcode == LOAD_CONST else ADDRESS_BITS
+    fields = {
+        "A": opcode,
+        "B": (word >> OPCODE_BITS) & ((1 << ADDRESS_BITS) - 1),
+        "C": (word >> C_SHIFT) & ((1 << width) - 1),
+    }
+    if opcode == SQUARE_ROOT:
+        fields["D"] = (word >> D_SHIFT) & ((1 << OFFSET_BITS) - 1)
+    return fields

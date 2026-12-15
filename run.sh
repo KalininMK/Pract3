@@ -5,7 +5,8 @@ export PYTHONUTF8=1
 case "${1:-check}" in
     check) script=check.py ;;
     assemble) script=assembler.py ;;
-    *) echo 'Использование: bash run.sh [check|assemble] [аргументы]' >&2; exit 2 ;;
+    interpret) script=interpreter.py ;;
+    *) echo 'Использование: bash run.sh [check|assemble|interpret] [аргументы]' >&2; exit 2 ;;
 esac
 if [ "$#" -gt 0 ]; then shift; fi
 if command -v py >/dev/null 2>&1 && py -3 -V >/dev/null 2>&1; then

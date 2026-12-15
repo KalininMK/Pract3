@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import math
 from pathlib import Path
 
 from . import machine as vm
@@ -50,8 +51,13 @@ def apply_command(memory, fields):
     elif opcode == vm.WRITE_MEMORY:
         pointer = address(memory.get(c, 0))
         memory[pointer] = memory.get(b, 0)
+    elif opcode == vm.SQUARE_ROOT:
+        pointer = address(memory.get(b, 0))
+        source = address(pointer + fields["D"])
+        root = math.sqrt(memory.get(source, 0))
+        memory[c] = int(root) if root.is_integer() else root
     else:
-        raise ValueError("Выполнение sqrt предусмотрено на этапе 4.")
+        raise ValueError(f"Неизвестный код операции {opcode}.")
 
 
 def execute(binary):
